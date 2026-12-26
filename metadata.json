@@ -1,0 +1,6 @@
+{
+  "name": "REVERIE - Personal Digital Library",
+  "description": "A beautiful private universe where your books live. A personal, local-first digital library and reading companion with immersive readers and timeless calm.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
