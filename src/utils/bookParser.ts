@@ -1,6 +1,10 @@
 import JSZip from 'jszip';
 import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { generateCoverSvg } from '../db/storage';
+
+const PDFJS_VERSION = pdfjsLib.version || '6.2.108';
+const PDFJS_CDN_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}`;
 
 export interface InspectedBookMetadata {
   file: File;
@@ -671,12 +675,11 @@ export function ensurePdfWorkerInitialized() {
   }
   if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
     try {
-      // Primary: Use same-origin local worker copied directly into /public
-      // This bypasses all cross-origin restrictions, ad-blockers, and network CDN failures
-      const localUrl = new URL('/pdf.worker.min.mjs', window.location.origin).href;
-      pdfjsLib.GlobalWorkerOptions.workerSrc = localUrl;
+      // Primary: Vite-bundled worker from the exact installed pdfjs-dist package (never mismatches API version)
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        pdfWorkerUrl || new URL('/pdf.worker.min.mjs', window.location.origin).href;
     } catch {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.worker.min.mjs';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN_BASE}/build/pdf.worker.min.mjs`;
     }
   }
 }
@@ -1236,8 +1239,10 @@ export async function getSafePdfDocument(dataBytes: Uint8Array): Promise<pdfjsLi
   }
 
   const localOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-  const cMapUrl = localOrigin ? new URL('/cmaps/', localOrigin).href : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/cmaps/';
-  const standardFontDataUrl = localOrigin ? new URL('/standard_fonts/', localOrigin).href : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/standard_fonts/';
+  const cMapUrl = localOrigin ? new URL('/cmaps/', localOrigin).href : `${PDFJS_CDN_BASE}/cmaps/`;
+  const standardFontDataUrl = localOrigin
+    ? new URL('/standard_fonts/', localOrigin).href
+    : `${PDFJS_CDN_BASE}/standard_fonts/`;
 
   try {
     const loadingTask = pdfjsLib.getDocument({
@@ -1249,15 +1254,15 @@ export async function getSafePdfDocument(dataBytes: Uint8Array): Promise<pdfjsLi
     });
     return await loadingTask.promise;
   } catch (workerErr: any) {
-    console.warn('Primary PDF loading failed; attempting fallback with CDN worker source:', workerErr);
-    // Ensure workerSrc is set to confirmed CDN location
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.worker.min.mjs';
+    console.warn('Primary PDF loading failed; attempting fallback with version-matched CDN worker source:', workerErr);
+    // Use CDN worker matching the exact installed pdfjs-dist API version
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN_BASE}/build/pdf.worker.min.mjs`;
 
     const fallbackTask = pdfjsLib.getDocument({
       data: dataBytes.slice(0),
-      cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/cmaps/',
+      cMapUrl: `${PDFJS_CDN_BASE}/cmaps/`,
       cMapPacked: true,
-      standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/standard_fonts/',
+      standardFontDataUrl: `${PDFJS_CDN_BASE}/standard_fonts/`,
       stopAtErrors: false,
     });
     return await fallbackTask.promise;
