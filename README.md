@@ -3,7 +3,7 @@
 
 **Give your forgotten books a home.**
 
-[Explore Reverie](https://reverie-personal-digital-library.vercel.app/)
+[Explore Reverie](https://reverie-library.embarko.app/)
 
 ## The Story Behind Reverie
 
@@ -88,7 +88,7 @@ Reverie is currently available as a web application.
 
 You can explore the deployed version here:
 
-**[Open Reverie](https://reverie-personal-digital-library.vercel.app/)**
+**[Open Reverie](https://reverie-library.embarko.app/)**
 
 Native mobile development is planned as the next step. The goal is to bring the same personal library experience to Android devices while continuing to strengthen local storage, backup, and recovery capabilities.
 
